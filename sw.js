@@ -1,5 +1,5 @@
 /* الصفحة دايماً من النت الأول، ولو النت بطيء أو مقطوع بتفتح من النسخة المحفوظة */
-const C='hayati-1',FILES=['./','manifest.webmanifest','icon-192.png','icon-512.png','icon-mask.png'],ROOT=new URL('./',location).pathname;
+const C='hayati-2',FILES=['./','manifest.webmanifest','watch-192.png','watch-512.png','watch-mask.png'],ROOT=new URL('./',location).pathname;
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>Promise.all(FILES.map(async f=>{const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw new Error(f);await c.put(f,r)}))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('hayati-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 async function page(e){
