@@ -8,9 +8,10 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#d0cabc">
+<script>try{const l=JSON.parse(localStorage.getItem('hayati-look'));if(l){const d=document.documentElement.dataset;d.th=l.th||'sand';d.bg=l.bg||'mid'}}catch{}</script>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="watch-192.png">
-<link rel="apple-touch-icon" href="watch-mask.png">
+<link rel="icon" href="clock-192.png">
+<link rel="apple-touch-icon" href="clock-mask.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&display=swap">
 <style>
@@ -1667,7 +1668,7 @@ function auStep(d){ /* اللي قبله أو اللي بعده، و«القرآ
 function auPlay(a,i){
  auPos();const k=auKey(a,i),t=a.l[i],at=AS.pos[k]||0;NOW={a,i,k,bad:0};AS.cur={k,t:t[0],al:a.t};AS.last[a.k]=k;auSave();
  PL.src=auUrl(a,i);PL.defaultPlaybackRate=PL.playbackRate=AS.rate;if(at)PL.currentTime=at;auGoOn();
- if('mediaSession'in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:t[0],artist:a.t,album:'حياتي',artwork:[{src:'watch-512.png',sizes:'512x512',type:'image/png'}]});
+ if('mediaSession'in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:t[0],artist:a.t,album:'حياتي',artwork:[{src:'clock-512.png',sizes:'512x512',type:'image/png'}]});
  auDraw()}
 const auGoOn=()=>PL.play().catch(e=>{if(e.name!=='AbortError')auBad()});
 function auBad(){

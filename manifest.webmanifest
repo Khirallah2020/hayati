@@ -12,8 +12,8 @@
   "background_color": "#d0cabc",
   "theme_color": "#d0cabc",
   "icons": [
-    { "src": "watch-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "watch-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "watch-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "clock-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "clock-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "clock-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
