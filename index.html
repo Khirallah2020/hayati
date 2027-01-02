@@ -1808,7 +1808,7 @@ let AS={cur:null,pos:{},done:{},last:{},rate:1,next:1,hide:[]};
 try{const l=JSON.parse(localStorage.getItem('hayati-aud'))||{},ob=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};AS={cur:l.cur&&typeof l.cur.k==='string'?l.cur:null,pos:ob(l.pos),done:ob(l.done),last:ob(l.last),rate:ASPD.some(x=>x[0]===l.rate)?l.rate:1,next:l.next===0?0:1,hide:Array.isArray(l.hide)?l.hide.filter(k=>AUS[k]):[]}}catch{}
 const auSave=()=>{try{localStorage.setItem('hayati-aud',JSON.stringify(AS))}catch{}};
 async function auLoad(){
- if(LIB||auW)return;auW=1;libE=0;try{const r=await fetch('library.json?v=2',{cache:'no-cache'}),j=r.ok&&await r.json();if(!j?.s)throw 0;LIB=j}catch{libE=1}auW=0;if(tab==='audio'){AU.go=1;render()}}
+ if(LIB||auW)return;auW=1;libE=0;try{const r=await fetch('library.json?v=3',{cache:'no-cache'}),j=r.ok&&await r.json();if(!j?.s)throw 0;LIB=j}catch{libE=1}auW=0;if(tab==='audio'){AU.go=1;render()}}
 const auKey=(a,i)=>a.k+'/'+(a.l[i][2]?a.l[i][2].split('/').pop().replace('.mp3',''):i);
 const auUrl=(a,i)=>a.u?a.u.includes('@')?a.u.split('@').join(a.l[i][2]):a.u.replace(/#+/,m=>String((a.n||1)+i).padStart(m.length,'0')):a.l[i][2];
 const auOf=k=>{for(const s of LIB?.s||[])for(const a of s.al)if(a.k===k)return[s,a];return[]};
