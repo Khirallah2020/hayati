@@ -1321,7 +1321,22 @@ function wipeSheet(k){
  const b=k==='g'?[MO(),moAdd(MO(),1)].map(m=>grp('أهداف '+moName(m),S.goals.filter(g=>moOf(g)===m),x=>goalT(x[0]))).join(''):k==='h'?grp('بتتكرر',S.habits,x=>repT(x[0])+'، '+dur(x[0].m)):grp('فات ميعادها',dy(d=>d<TODAY),at)+grp('النهارده',dy(d=>d===TODAY),at)+grp('الأيام الجاية',dy(d=>d>TODAY),at)+grp('مهام الأسبوع',un.filter(t=>t.lvl==='week'),m2)+grp('مهام الشهر',un.filter(t=>t.lvl==='month'),m2);
  sheet({t:'احذف مهام',g:'احذف أهداف',h:'احذف مهام متكررة'}[k],b?`<p>علّم على اللي عايز تحذفه. الحذف بيتم في الشيت كمان.</p>${k==='t'?'<p class="s">اللي خلص بيفضل في التقارير، والمتكررة ليها حذف لوحدها في الإعدادات.</p>':''}<button class="bt q" data-do="wall">علّم على الكل</button><div id="wl">${b}</div><div class="foot"><button class="bt" id="wgo" data-do="wiped" data-k="${k}" disabled>احذف المختار</button></div>`:'<p>مفيش حاجة هنا تتحذف.</p>')}
 const wlOn=()=>[...document.querySelectorAll('#wl input:checked')],wlN=()=>{const n=wlOn().reduce((s,x)=>s+x.value.split(',').length,0),b=$('wgo');b.disabled=!n;b.textContent=n?'احذف المختار ('+n+')':'احذف المختار'};
-const askDel=(t,p,b)=>sheet(t,`<p>${p}</p>${b.map(([x,a])=>`<button class="bt del" ${a}>${x}</button>`).join('')}<button class="bt q" data-do="x">لأ، سيبها</button>`);
+const askDel=(t,p,b)=>sheet(t,`<p>${p}</p>${b.map(([x,a,one])=>`<button class="bt ${one?'':'del'}" ${a}>${x}</button>`).join('')}<button class="bt q" data-do="x">لأ، سيبها</button>`);
+/* «احذفها خالص»: الحاجة دي وكل اللي جاي منها، واللي خلص يفضل متسجل */
+const delOne=d=>d===TODAY?'النهارده بس':d?'اليوم ده بس':'المرة دي بس',ALLDEL='احذفها خالص';
+const mates=t=>t.g&&!t.h&&!bigOf(t)&&goal(t.g)?.t===t.t?S.tasks.filter(x=>x!==t&&x.g===t.g&&x.t===t.t&&!x.h&&!x.done&&(!x.d||x.d>=TODAY)):[];
+/* حاجة ثابتة في اليوم: بتتشال من الأوقات الأساسية كمان، عشان ما ترجعش في الأيام اللي لسه ما اتخططتش */
+function wipeLife(b){
+ const m=toM(b.at),js=['w1','w2'].filter(n=>S[n]&&S[n].t===b.t&&b.a==='work'),j=js.find(n=>m>=S[n].a&&m<S[n].b)||js[0];
+ if(j){S[j]=0;S.life=S.life.filter(x=>x!==b);replan();return}
+ const live=x=>x===b||x.d>TODAY||(x.d===TODAY&&toM(x.at)+x.m>nm()&&!S.mk.some(k=>k.id===x.id&&k.m==='ok')),out=new Set([b]),tm=x=>x.at==='fajr'?300:toM(x.at);
+ const L=(S.base||[]).filter(x=>x.t===b.t).sort((p,q)=>Math.abs(tm(p)-m)-Math.abs(tm(q)-m));
+ if(L.length){const w=asD(b.d).getDay(),it=L.find(x=>x.days.includes(w))||L[0],go=L.filter(x=>x===it||!x.days.some(d=>it.days.includes(d))),st=L.filter(x=>!go.includes(x)),far=(x,l)=>Math.min(...l.map(y=>Math.abs(tm(y)-toM(x.at))));
+  S.base=S.base.filter(x=>!go.includes(x));S.life.forEach(x=>{if(x.t===b.t&&live(x)&&(!st.length||far(x,go)<=far(x,st)))out.add(x)})}
+ else{const P=/^(نوم|صلاة)/.test(b.t)?[b]:[b,...S.life.filter(x=>x!==b&&x.d===b.d&&x.t===b.t)],fix=S.tweaks.some(k=>!k.x&&k.t===b.t)||WALL.some(i=>routine(plus(i),S.city).some(r=>r[2]===b.t));
+  P.forEach(p=>{if(fix)S.tweaks.push({id:'w'+nid(),t0:p.t,at0:p.at,t:p.t,a:p.a,ds:0,m:0,mode:'trim',x:1});if(live(p))out.add(p);
+   [...new Set(S.life.map(x=>x.d))].filter(d=>d!==p.d&&d>=TODAY).forEach(d=>{const x=near(d,p.t,p.at);if(x&&live(x))out.add(x)})})}
+ S.life=S.life.filter(x=>!out.has(x));const ids=new Set([...out].map(x=>x.id));S.mk=S.mk.filter(k=>!ids.has(k.id));[...new Set([...out].map(x=>x.d))].sort().forEach(d=>arrange(d))}
 const RENOTE='<p class="s">الحفظ بيعيد ترتيب الأيام الجاية على المواعيد الجديدة. مهامك وتعديلاتك الدايمة بتفضل زي ما هي.</p>';
 function jobSheet(n){const j=S['w'+n]||{t:'',a:n===1?540:900,b:n===1?840:1200,days:[0,1,2,3,4]};
  sheet(n===1?'الشغل الأول':'الشغل التاني',`<label><span class="lb">اسمه</span><input id="f-jt" maxlength="40" autocomplete="off" placeholder="مثلاً: الشغل" value="${esc(j.t)}"></label><div class="two"><label><span class="lb">من</span><input id="f-ja" type="time" value="${hhmm(j.a)}"></label><label><span class="lb">لـ</span><input id="f-jb" type="time" value="${hhmm(j.b)}"></label></div><div><span class="lb">الأيام</span><div class="rate" id="jd">${WD.map(d=>`<button class="ch ${j.days.includes(d)?'on':''}" data-do="jday" data-n="${d}" aria-pressed="${j.days.includes(d)}">${DAYS[d]}</button>`).join('')}</div></div><p class="must" id="err" role="alert" hidden></p>${RENOTE}<button class="bt" data-do="jobsave" data-n="${n}">احفظ</button>${S['w'+n]?`<button class="bt del" data-do="jobdel" data-n="${n}">شيل الشغل ده من يومي</button>`:''}`)}
@@ -1470,7 +1485,7 @@ function taskForm(v={}){
  ${S.ord&&!v.h?`<div id="wr"><span class="lb">مجهودها</span>${radios('w',[[0,'التطبيق يقرر'],[1,'خفيفة'],[2,'تقيلة']],v.w||0)}</div>`:''}
  <div><span class="lb">المجال</span>${areas(v.a||'work')}</div>
  <label class="${step?'gone':''}"><span class="lb">بتخدم هدف؟</span><select id="f-g" name="g"><option value="">لأ، مستقلة</option>${S.goals.filter(g=>moOf(g)>=MO()||g.id===v.g).map(g=>`<option value="${g.id}" ${v.g===g.id?'selected':''}>${g.lvl==='week'?'الأسبوع':moName(moOf(g))}: ${esc(g.t)}</option>`).join('')}</select></label>
- <div class="foot"><button class="bt">${v.id?'احفظ التعديل':'ضيفها'}</button>${v.id?`<button type="button" class="bt del" data-do="del" data-id="${v.id}">احذفها</button>`:''}</div></form>`);pv();
+ <div class="foot"><button class="bt">${v.id?'احفظ التعديل':'ضيفها'}</button>${v.id?`<button type="button" class="bt del" data-do="delask" data-id="${v.id}">احذفها</button>`:''}</div></form>`);pv();
 }
 const ptimes=c=>pray(now,CITY[c]).map((m,i)=>['الفجر','الضهر','العصر','المغرب','العشا'][i]+' '+at12(m)).join('، ');
 /* عادة من غير ساعة */
@@ -1505,7 +1520,7 @@ function lifeForm(v){
  ${when(v,1)}${PV(v)}
  ${tw?`<div><span class="lb">التعديل ده لإمتى؟</span>${radios('scope',[['one',v.d===TODAY?'النهارده بس':'اليوم ده بس'],['all','وكل الأيام الجاية']],v.scope||'one')}</div>`:''}
  <div><span class="lb">المجال</span>${areas(v.a||'rest',1)}</div>
- <div class="foot"><button class="bt">${v.id?'احفظ التعديل':'ضيفها'}</button>${v.id?`<button type="button" class="bt del" data-do="unlife" data-id="${v.id}">امسحها</button>`:''}</div></form>`);pv();
+ <div class="foot"><button class="bt">${v.id?'احفظ التعديل':'ضيفها'}</button>${v.id?`<button type="button" class="bt del" data-do="lifeask" data-id="${v.id}">احذفها</button>`:''}</div></form>`);pv();
 }
 /* اللي هيحصل لو حفظت: بيتجرب على نسخة، والأصل مابيتلمسش */
 function pv(){
@@ -1649,9 +1664,14 @@ const DO={
  arr:e=>arrSheet(e.dataset.d),
  arrgo:e=>{const d=e.dataset.d,x=[...document.querySelectorAll('#arl input:checked')].map(i=>i.value);keep();SEEN.clear();S.tasks.forEach(t=>{if(x.includes(t.id)){t.fl=1;delete t.any}});const ch=arrange(d),no=dayT(d).filter(t=>loose(t)&&!t.at).length,k=dayT(d).filter(t=>loose(t)&&t.at).length;dlg.close();render();tell(no?tasksN(no)+' مالهاش مكان في اليوم ده.':ch.length||x.length?T2('كل واحدة في مكانها. الترتيب نص المجهود.','اليوم اترتب.'):k?'اليوم مترتب فعلاً.':'مفيش مهام تتحرك في اليوم ده.',ch.length||x.length,no?'hmm':'yay')},
  spill:()=>{const l=noSeat(dayT(TODAY));if(!l.length)return;keep();l.forEach(t=>{let ok=0;for(let i=1;i<15&&!ok;i++)ok=seatIn(t,add(TODAY,i));if(!ok)t.d=add(TODAY,1);t.g=kin(t.g,t.d.slice(0,7))});bigFix();render();tell(l.map(t=>'«'+esc(t.t)+'» '+dayName(t.d)+(t.at?' الساعة '+clock(t.at):'')).slice(0,3).join('، ')+(l.length>3?'، والباقي بعدهم':'')+'.',1,'up')},
- delask:(e,t)=>isBig(t)?askDel('تحذف المهمة الكبيرة؟',`<b>${esc(t.t)}</b><br>الخطوات اللي لسه ما خلصتش هتتشال معاها، واللي خلص يفضل متسجل.`,[['احذفها',`data-do="del" data-id="${t.id}"`]]):askDel('تحذف المهمة؟',`<b>${esc(t.t)}</b>${t.d?'، '+dayName(t.d):fx(t)?'، '+repT(habOf(t)||{days:[]}):''}`,t.h?[['المرة دي بس',`data-do="del" data-id="${t.id}"`],['وكل المرات الجاية',`data-do="del" data-all="1" data-id="${t.id}"`]]:[['احذفها',`data-do="del" data-id="${t.id}"`]]),
- lifeask:e=>{const b=S.life.find(b=>b.id===e.dataset.id),n=twins(b,b.t,b.at).length;askDel('تحذفها من خطتك؟',`<b>${esc(b.t)}</b>، ${dur(b.m)}`,[[b.d===TODAY?'النهارده بس':'اليوم ده بس',`data-do="unlife" data-id="${b.id}"`],...(n?[['وكل الأيام الجاية',`data-do="unlife" data-all="1" data-id="${b.id}"`]]:[])])},
- hask:e=>{const x=S.habits.find(h=>h.id===e.dataset.id);askDel('توقف المهمة المتكررة؟',`<b>${esc(x.t)}</b>، ${repT(x)}<br>هتتشال من اللي جاي كله، واللي خلص يفضل متسجل.`,[['احذفها',`data-do="hdel" data-id="${x.id}"`]])},
+ delask:(e,t)=>{const B=bigOf(t),n=mates(t).length,A=(x,all)=>`data-do="del" ${all?'data-all="1"':''} data-id="${x.id}"`,one=[delOne(t.d),A(t),1],hd=`<b>${esc(t.t)}</b>${t.d?'، '+dayName(t.d):fx(t)?'، '+repT(habOf(t)||{days:[]}):''}`;
+   if(isBig(t))return askDel('تحذف المهمة الكبيرة؟',`<b>${esc(t.t)}</b><br>الخطوات اللي لسه ما خلصتش هتتشال معاها، واللي خلص يفضل متسجل.`,[[ALLDEL,A(t)]]);
+   if(B)return askDel('تحذف الخطوة؟',`${hd}<br>خطوة من «${esc(B.t)}». «${ALLDEL}» بتشيل المهمة بكل خطواتها اللي لسه ما خلصتش.`,[['الخطوة دي بس',A(t),1],[ALLDEL,A(B)]]);
+   if(t.h)return askDel('تحذف المهمة؟',`${hd}<br>«${ALLDEL}» بتشيلها من كل الأيام الجاية كمان. اللي خلص يفضل متسجل.`,[one,[ALLDEL,A(t,1)]]);
+   if(n)return askDel('تحذف المهمة؟',`${hd}<br>«${ALLDEL}» بتشيل الهدف ده ومهامه الجاية كلها (${n+1}). اللي خلص يفضل متسجل.`,[one,[ALLDEL,A(t,1)]]);
+   askDel('تحذف المهمة؟',hd,[[ALLDEL,A(t)]])},
+ lifeask:e=>{const b=S.life.find(b=>b.id===e.dataset.id);askDel('تحذفها من خطتك؟',`<b>${esc(b.t)}</b>، ${dur(b.m)}<br>«${ALLDEL}» بتشيلها من كل الأيام الجاية كمان، ومش هترجع لوحدها.`,[[delOne(b.d),`data-do="unlife" data-id="${b.id}"`,1],[ALLDEL,`data-do="unlife" data-all="1" data-id="${b.id}"`]])},
+ hask:e=>{const x=S.habits.find(h=>h.id===e.dataset.id);askDel('توقف المهمة المتكررة؟',`<b>${esc(x.t)}</b>، ${repT(x)}<br>هتتشال من اللي جاي كله، واللي خلص يفضل متسجل.`,[[ALLDEL,`data-do="hdel" data-id="${x.id}"`]])},
  hdel:e=>{keep();rmHabit(e.dataset.id);dlg.close();render();tell('المهمة المتكررة اتشالت.',1,'hmm')},
  wipe:e=>wipeSheet(e.dataset.k),wall:()=>{const l=[...document.querySelectorAll('#wl input')],on=l.some(x=>!x.checked);l.forEach(x=>x.checked=on);wlN()},
  wiped:e=>{const k=e.dataset.k,ids=new Set(wlOn().flatMap(x=>x.value.split(',')));if(!ids.size)return;keep();if(k==='t'){S.tasks=S.tasks.filter(t=>!ids.has(t.id)&&!(!t.done&&t.id.includes('_')&&ids.has(t.id.split('_')[0])));bigFix();tidy()}else ids.forEach(id=>k==='g'?rmGoal(id,1):rmHabit(id));dlg.close();render();tell('اتحذف '+ids.size+'.',1,'hmm')},
@@ -1683,13 +1703,13 @@ const DO={
  swapto:(e,t)=>{keep();const s=spot(t),max=t.m;let n=S.tasks.find(x=>x.id===e.dataset.to);if(!n){const[a,m]=LITE[t.a][+e.dataset.n];n={id:'t'+nid(),lvl:'day',d:s.d,t:a,at:'',m,p:t.p,a:t.a,g:t.g||'',done:false,rate:0};S.tasks.push(n)}
   dropOld(t,oldMode());if(s.at&&n.m<=max){n.lvl='day';n.d=s.d;n.at=s.at;delete n.any;if(t.fl)n.fl=1;else delete n.fl}else fit1(n,s.d);dlg.close();render();tell('اتبدلت بـ «'+esc(n.t)+'» '+dayName(n.d)+(n.at?' الساعة '+clock(n.at):'')+'. '+say('try',TRY),1,'up')},
  swapnew:(e,t)=>{const s=spot(t),mode=oldMode();taskForm({lvl:'day',d:s.d,at:s.at,m:t.m,a:t.a,p:t.p,g:t.g});const f=$('fm');f.dataset.old=t.id;f.dataset.mode=mode;pv()},
- del:(e,t)=>{keep();const every=t.h&&(e.dataset.all||$('fm')?.rep?.value==='all');if(every)rmHabit(t.h);{const st=isBig(t)?new Set(stepsOf(t).filter(x=>!x.done)):new Set();S.tasks=S.tasks.filter(x=>x!==t&&!st.has(x));bigFix();if(st.size||every)tidy();else if(t.lvl==='day'){if(t.at&&S.ord&&!t.done)back(t.d,toM(t.at),toM(t.at)+t.m);arrange(t.d)}}dlg.close();render();tell(T2('اختفت. زي الشراب التاني في الغسالة.','المهمة اتمسحت.'),1,'hmm')},
+ del:(e,t)=>{keep();const every=t.h&&(e.dataset.all||$('fm')?.rep?.value==='all');if(every)rmHabit(t.h);{const st=new Set(isBig(t)?stepsOf(t).filter(x=>!x.done):e.dataset.all?mates(t):[]),G=e.dataset.all&&!t.h&&mates(t).length?t.g:'';S.tasks=S.tasks.filter(x=>x!==t&&!st.has(x));if(G)rmGoal(G);bigFix();if(st.size||every)tidy();else if(t.lvl==='day'){if(t.at&&S.ord&&!t.done)back(t.d,toM(t.at),toM(t.at)+t.m);arrange(t.d)}}dlg.close();render();tell(e.dataset.all?'«'+esc(t.t)+'» اتحذفت خالص.':T2('اختفت. زي الشراب التاني في الغسالة.','المهمة اتمسحت.'),1,'hmm')},
  today:(e,t)=>{keep();delete t.off;if(t.d&&t.d<TODAY)slip(t,'');else S.log=S.log.filter(l=>l.id!==t.id||l.d!==TODAY);const ok=fit1(t,TODAY);dlg.close();render();tell(ok?T2('لقيت لها مكان الساعة '+clock(t.at)+'. يلا بينا.','اتحطت الساعة '+clock(t.at)+'.'):T2('نزلت النهارده، بس مفيش فاضي يكفيها. شوف هتشيل إيه.','اتنقلت للنهارده من غير ميعاد.'),1)},
  put:(e,t)=>{keep();fit1(t,WK[+e.dataset.n]);sel=+e.dataset.n;render();tell(T2('لقت يومها أخيراً. دي لحظة مؤثرة.','اتحطت في اليوم المقترح.'),1)},
  down:(e,t)=>{keep();t.lvl='week';render();tell(T2('نزلت من الشهر للأسبوع. قربت تبقى حقيقة.','اتنقلت لمهام الأسبوع.'),1)},
  all:()=>{all=!all;render()},
  life:e=>lifeForm(S.life.find(b=>b.id===e.dataset.id)),
- unlife:e=>{keep();const b=S.life.find(b=>b.id===e.dataset.id),every=e.dataset.all||$('fm')?.scope?.value==='all',x=[b,...(every?twins(b,b.t,b.at):[])];if(every)S.tweaks.push({id:'w'+nid(),t0:b.t,at0:b.at,t:b.t,a:b.a,ds:0,m:0,mode:'trim',x:1});S.life=S.life.filter(b=>!x.includes(b));S.mk=S.mk.filter(k=>!x.some(b=>b.id===k.id));x.forEach(b=>arrange(b.d));dlg.close();render();tell('«'+esc(b.t)+'» اتشالت.'+(x.length>1?' واتشالت من '+daysN(x.length)+'.':''),1,'hmm')},
+ unlife:e=>{keep();const b=S.life.find(b=>b.id===e.dataset.id),all=e.dataset.all;if(all)wipeLife(b);else{S.life=S.life.filter(x=>x!==b);S.mk=S.mk.filter(k=>k.id!==b.id);arrange(b.d)}dlg.close();render();tell('«'+esc(b.t)+'» '+(all?'اتحذفت خالص.':'اتشالت.'),1,'hmm')},
  scron:e=>{keep();S.on={t:e.dataset.t,d:TODAY,s:nowS()};render();tell(T2('العدّاد شغال. مش بتجسس، بس بعدّ.','العدّاد اشتغل.'),1,'hmm')},
  scroff:()=>{if(!ON())return render();keep();const m=scrStop();render();scrTold(TODAY,m)},
  swap:()=>sheet('بدل الشاشة',`<p>${T2('الإيد بتروح للتليفون لوحدها. اديها شغلانة صغيرة:','اختار حاجة صغيرة تعملها دلوقتي:')}</p><div class="pick">${SWAP.map((x,i)=>`<button class="w" data-do="swapped" data-n="${i}">${areaIc(x[1])}<span>${x[0]}<small>${dur(x[2])}</small></span></button>`).join('')}</div>`),
